@@ -1,3 +1,5 @@
+from time import monotonic
+
 import numpy as np
 from dvg_ringbuffer import RingBuffer  # type: ignore[import-untyped]
 from PyQt5.QtCore import QObject, QTimer, pyqtSignal, pyqtSlot
@@ -11,7 +13,7 @@ from emg_gui.core.types import EMGArray
 class SensorWorker(QObject):
 
     stream_changed = pyqtSignal(str)
-    record_changed = pyqtSignal(str)
+    record_changed = pyqtSignal(str, float)
     marker_changed = pyqtSignal(str)
     reset_changed = pyqtSignal(str)
 
@@ -82,15 +84,21 @@ class SensorWorker(QObject):
     def record(self, selected_datasplit: str, selected_folder: str) -> None:
         if self._board.is_recording:
             self._board.stop_recording()
+            self.record_changed.emit("Record", monotonic())
             self._board.write_to_csv(selected_datasplit, selected_folder)
-            self.record_changed.emit("Record")
             return
 
         self._board.start_recording()
-        self.record_changed.emit("Recording")
+        self.record_changed.emit("Recording", monotonic())
 
     @pyqtSlot()
     def marker(self) -> None:
+        if not (self._board.is_streaming and self._board.is_recording):
+            self._logger.error(
+                "SENSORWORKER: Streaming and recording must be active before adding markers"
+            )
+            return
+
         if self._board.is_active:
             self._board.insert_stop_marker()
             self.marker_changed.emit("Mark Start")

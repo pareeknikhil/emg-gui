@@ -184,4 +184,4 @@ distributed under the
 
 ## Videos
 
-Watch demos and tutorials on [EMGAbility on YouTube](https://www.youtube.com/@EMGAbility).
+Watch demos and tutorials on [EMG-GUI on YouTube](https://www.youtube.com/@emg-gui).

@@ -39,7 +39,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/pareeknikhil/emg-gui"
-Documentation = "https://pareeknikhil.github.io/"
+# Documentation = "https://pareeknikhil.github.io/"
 Issues = "https://github.com/pareeknikhil/emg-gui/issues"
 
 [build-system]
