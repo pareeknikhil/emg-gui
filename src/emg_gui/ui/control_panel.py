@@ -1,8 +1,14 @@
 from time import monotonic
 
 from PyQt5.QtCore import QTimer, pyqtSignal, pyqtSlot
-from PyQt5.QtWidgets import (QComboBox, QFormLayout, QGroupBox, QLCDNumber,
-                             QPushButton, QVBoxLayout)
+from PyQt5.QtWidgets import (
+    QComboBox,
+    QFormLayout,
+    QGroupBox,
+    QLCDNumber,
+    QPushButton,
+    QVBoxLayout,
+)
 
 from emg_gui.acquisition.dataset_files import get_all_labels
 from emg_gui.core.enums import DatasetSplit
@@ -44,7 +50,9 @@ class EMGControlPanel(QGroupBox):
         self._recording_started_at = 0.0
         self._recording_timer = QTimer(self)
         self._recording_timer.setInterval(1000)
-        self._recording_timer.timeout.connect(lambda: self._display_recording_time(monotonic()))
+        self._recording_timer.timeout.connect(
+            lambda: self._display_recording_time(monotonic())
+        )
 
         self._folders = QComboBox()
         self._folders.setCurrentIndex(-1)

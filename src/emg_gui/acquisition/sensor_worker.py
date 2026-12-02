@@ -94,7 +94,9 @@ class SensorWorker(QObject):
     @pyqtSlot()
     def marker(self) -> None:
         if not (self._board.is_streaming and self._board.is_recording):
-            self._logger.error("SENSORWORKER: Streaming and recording must be active before adding markers")
+            self._logger.error(
+                "SENSORWORKER: Streaming and recording must be active before adding markers"
+            )
             return
 
         if self._board.is_active:
