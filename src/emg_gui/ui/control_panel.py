@@ -1,11 +1,8 @@
-from PyQt5.QtCore import pyqtSignal, pyqtSlot
-from PyQt5.QtWidgets import (
-    QComboBox,
-    QFormLayout,
-    QGroupBox,
-    QPushButton,
-    QVBoxLayout,
-)
+from time import monotonic
+
+from PyQt5.QtCore import QTimer, pyqtSignal, pyqtSlot
+from PyQt5.QtWidgets import (QComboBox, QFormLayout, QGroupBox, QLCDNumber,
+                             QPushButton, QVBoxLayout)
 
 from emg_gui.acquisition.dataset_files import get_all_labels
 from emg_gui.core.enums import DatasetSplit
@@ -39,6 +36,16 @@ class EMGControlPanel(QGroupBox):
             )
         )
 
+        self._recording_time = QLCDNumber(5)
+        self._recording_time.setSegmentStyle(QLCDNumber.SegmentStyle.Flat)
+        self._recording_time.setMinimumHeight(100)
+        self._recording_time.display("00:00")
+
+        self._recording_started_at = 0.0
+        self._recording_timer = QTimer(self)
+        self._recording_timer.setInterval(1000)
+        self._recording_timer.timeout.connect(lambda: self._display_recording_time(monotonic()))
+
         self._folders = QComboBox()
         self._folders.setCurrentIndex(-1)
 
@@ -61,6 +68,7 @@ class EMGControlPanel(QGroupBox):
         selection_form.addRow("Dataset Split", self._datasplit)
         selection_form.addRow("Activity", self._folders)
 
+        recording_layout.addWidget(self._recording_time)
         recording_layout.addLayout(selection_form)
         recording_layout.addWidget(self._record_button)
         recording_layout.addWidget(self._marker_button)
@@ -89,9 +97,17 @@ class EMGControlPanel(QGroupBox):
     def set_stream_button_text(self, text: str) -> None:
         self._stream_button.setText(text)
 
-    @pyqtSlot(str)
-    def set_record_button_text(self, text: str) -> None:
+    @pyqtSlot(str, float)
+    def set_record_button_text(self, text: str, timestamp: float) -> None:
         self._record_button.setText(text)
+
+        if text == "Recording":
+            self._recording_started_at = timestamp
+            self._recording_timer.start()
+            self._display_recording_time(monotonic())
+        else:
+            self._recording_timer.stop()
+            self._display_recording_time(self._recording_started_at)
 
     @pyqtSlot(str)
     def set_marker_button_text(self, text: str) -> None:
@@ -107,3 +123,10 @@ class EMGControlPanel(QGroupBox):
         self._folders.addItems(get_all_labels(selected_datasplit))
         self._folders.setCurrentIndex(-1)
         self._folders.blockSignals(False)
+
+    def _display_recording_time(self, timestamp: float) -> None:
+        seconds = int(timestamp - self._recording_started_at)
+        minutes, seconds = divmod(seconds, 60)
+        text = f"{minutes:02d}:{seconds:02d}"
+        self._recording_time.setDigitCount(len(text))
+        self._recording_time.display(text)

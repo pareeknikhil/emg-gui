@@ -93,8 +93,6 @@ raw versus filtered PSD and attenuation by frequency.
 2. Add legends for raw and filtered emg in timeseries renderer.
 3. Processing latency in the performance metrics.
 4. Add test coverage.
-5. Improve the GUI toggle controls and expose their options in the left sidebar.
-6. Add timer and countdown visualizations.
-7. Move signal processing from the GUI thread to a dedicated processing thread.
-8. Move the complete data-source lifecycle into the sensor thread, including initialization, streaming, recording, stopping, and release.
-9. Implement the [live ModernGL frequency-domain view](#live-frequency-domain-view).
+5. Move signal processing from the GUI thread to a dedicated processing thread.
+6. Move the complete data-source lifecycle into the sensor thread, including initialization, streaming, recording, stopping, and release.
+7. Implement the [live ModernGL frequency-domain view](#live-frequency-domain-view).
