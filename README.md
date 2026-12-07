@@ -11,12 +11,12 @@
 </h1>
 
 <p align="center">
-  <em>Real-time acquisition and visualization of OpenBCI EMG signals with Python.</em>
+  <em>Real-time acquisition and visualization of OpenBCI EMG signals with Python</em>
 </p>
 
-EMG-GUI is a multithreaded [Python package](https://pypi.org/project/emg-gui/) built with BrainFlow, Qt, and
-ModernGL. It displays raw and filtered EMG traces from OpenBCI boards alongside
-a live spectrogram, with support for recording and playback.
+EMG-GUI is an open-source, multithreaded [Python package](https://pypi.org/project/emg-gui/) for real-time EMG signal processing, visualization and data acquisition. It enables researchers to inspect raw and filtered waveforms alongside live spectrograms, helping identify signal quality issues during recording rather than during offline preprocessing.
+
+Designed to prioritize recording integrity, EMG-GUI uses GPU-accelerated rendering for high-quality, low-latency visualization. Its architecture adapts to available computational resources, allowing acquisition and recording to continue independently even when visualization slows down.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/pareeknikhil/emg-gui/main/docs/diagrams/emg-preview.webp" alt="EMG-GUI displaying raw and filtered EMG traces alongside a live spectrogram" width="900">
@@ -24,17 +24,28 @@ a live spectrogram, with support for recording and playback.
 
 ## Contents
 
-- [Installation](#1-installation)
-- [Hello World with synthetic data](#2-hello-world-with-synthetic-data)
-- [Features](#3-features)
-- [Architecture](#4-how-emg-gui-works)
+- [Features](#1-features)
+- [Installation](#2-installation)
+- [Hello World with synthetic data](#3-hello-world-with-synthetic-data)
+- [How EMG-GUI works](#4-how-emg-gui-works)
 - [Contributing](#5-contributing)
-- [Planned Features](https://github.com/pareeknikhil/emg-gui/blob/main/CONTRIBUTING.md#planned-features)
-- [Tech Debt](https://github.com/pareeknikhil/emg-gui/blob/main/CONTRIBUTING.md#tech-debt)
+  - [Planned Features](https://github.com/pareeknikhil/emg-gui/blob/main/CONTRIBUTING.md#planned-features)
+  - [Tech Debt](https://github.com/pareeknikhil/emg-gui/blob/main/CONTRIBUTING.md#tech-debt)
 - [Acknowledgements](#6-acknowledgements)
 - [Videos](#videos)
 
-## 1. Installation
+## 1. Features
+
+| Explore and record                                                                                                                    | Design and integration                                                                                                                                                                     |
+| :------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Live signal processing.** Inspect raw and filtered waveforms on a shared per-channel amplitude scale during recording.              | **Automatic scaling and layout.** Waveforms scale automatically, and channel plots adapt to the window size.                                                                               |
+| **Per-channel spectrograms.** Observe changing frequency content alongside each channel’s waveform.                                   | **GPU-accelerated rendering.** High-quality, low-latency visualization using ModernGL, OpenGL 3.3 and custom GLSL shaders.                                                                 |
+| **Recording and movement markers.** Save raw EMG with movement start/stop markers in CSV format.                                      | **Python-configured desktop GUI.** Launch from your own script on Windows, macOS, or Linux.                                                                                                |
+| **Playback and hardware-free demos.** Replay compatible recordings, explore bundled samples, or use synthetic data.                   | **Decoupled acquisition and visualization.** Independent acquisition and recording reduce the risk of data loss caused by visualization slowdowns.                                         |
+| **OpenBCI support.** Configure Cyton, Cyton Daisy, or Ganglion, with channel counts and sampling rates taken from the selected board. | **Resource-adaptive visualization.** Self-paced processing and rendering adapt to available computational resources, preventing visualization backlogs and avoiding redundant computation. |
+| **Recording timer and dataset organization.** Monitor recording duration and organize recordings by activity and dataset split.       | **Extensible architecture.** A common data-source interface provides a foundation for integrating additional biosignal acquisition devices.                                                |
+
+## 2. Installation
 
 **Requirement:** Python 3.9, 3.10, 3.11, 3.12, 3.13, or 3.14.
 
@@ -92,10 +103,10 @@ Choose your operating system and follow the steps in order.
 > **Graphics troubleshooting:** If the application reports an OpenGL context
 > error, check that your graphics driver provides OpenGL 3.3 or later.
 
-## 2. Hello world with synthetic data
+## 3. Hello world with synthetic data
 
-Each script opens raw and filtered EMG traces alongside a live spectrogram.
-Run it with Python, then click **Stream Data** to begin. Close the window to exit.
+This example opens raw and filtered EMG traces alongside a live spectrogram.
+Run it with Python, then click **Start** under **Streaming** to begin. Close the window to exit.
 
 [Source: examples/synthetic_board.py](https://github.com/pareeknikhil/emg-gui/blob/main/examples/synthetic_board.py)
 
@@ -125,21 +136,22 @@ if __name__ == "__main__":
     main()
 ```
 
-## 3. Features
-
-| Explore and record                                                                                                                    | Design and integration                                                                                                                         |
-| :------------------------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Live multichannel EMG.** Compare raw and filtered waveforms together on a shared per-channel scale.                                 | **Automatic scaling and layout.** Waveforms scale automatically, and channel plots adapt to the window size.                                   |
-| **Per-channel spectrograms.** Observe changing frequency content alongside each channel’s waveform.                                   | **GPU-accelerated rendering.** ModernGL renders waveforms, spectrograms, axes, and labels.                                                     |
-| **Recording and movement markers.** Save raw EMG with movement start/stop markers in CSV format.                                      | **Python-configured desktop GUI.** Launch from your own script on Windows, macOS, or Linux.                                                    |
-| **Playback and hardware-free demos.** Replay compatible recordings, explore bundled samples, or use synthetic data.                   | **Independent acquisition.** Sensor polling and raw-data recording run on a worker thread, separate from visualization.                        |
-| **OpenBCI support.** Configure Cyton, Cyton Daisy, or Ganglion, with channel counts and sampling rates taken from the selected board. | **Self-paced visualization.** Display the latest snapshot without queuing outdated frames or reprocessing unchanged snapshots while streaming. |
-
 ## 4. How EMG-GUI works
 
+EMG-GUI decouples data acquisition and recording from signal processing and visualization through a multithreaded publisher–consumer architecture.
+
+The sensor worker continuously acquires and records raw samples while publishing rolling snapshots. The main GUI thread consumes the latest snapshot through atomic reference exchange, performs signal processing on the CPU and renders the results on the GPU.
+
+Visualization is self-paced, allowing slower systems to skip intermediate snapshots rather than accumulate a processing backlog. This reduces the dependency of data acquisition and recording on visualization performance.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/pareeknikhil/emg-gui/main/docs/diagrams/runtime-architecture.svg" alt="EMG-GUI runtime architecture showing decoupled acquisition, recording, atomic snapshot exchange, CPU signal processing and self-paced GPU rendering." width="850">
+</p>
+
+**A skipped visualization frame does not inherently mean a skipped recorded sample.**
+
 See the [user guide](https://github.com/pareeknikhil/emg-gui/blob/main/docs/user_guide.md)
-for examples, public API options, and the
-[architecture overview](https://github.com/pareeknikhil/emg-gui/blob/main/docs/user_guide.md#3-architecture-overview).
+for the detailed architecture, thread model and API reference.
 
 ## 5. Contributing
 

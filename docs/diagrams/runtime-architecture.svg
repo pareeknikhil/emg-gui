@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="690" viewBox="0 0 1000 690" role="img" aria-labelledby="title desc">
+  <title id="title">EMG-GUI runtime architecture</title>
+  <desc id="desc">A sensor worker acquires samples, records raw data when enabled, and publishes rolling snapshots. The main GUI thread reads the latest snapshot, processes signals on the CPU and renders on the GPU. Each completed frame schedules the next cycle, independently of sensor polling.</desc>
+  <defs>
+    <marker id="green-arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#16805c"/></marker>
+    <marker id="blue-arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#2563a5"/></marker>
+    <marker id="gray-arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#52657a"/></marker>
+    <style>
+      text { font-family: 'DejaVu Sans', Arial, sans-serif; fill: #172b40; }
+      .heading { font-size: 18px; font-weight: 700; letter-spacing: 0.6px; }
+      .node { font-size: 19px; font-weight: 700; }
+      .detail { font-size: 15px; fill: #42566a; }
+      .connector { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+  <rect width="1000" height="690" rx="16" fill="#ffffff"/>
+  <text x="500" y="40" text-anchor="middle" font-size="26" font-weight="700">EMG-GUI runtime architecture</text>
+  <!-- Publisher thread -->
+  <rect x="30" y="65" width="940" height="250" rx="14" fill="#effaf5" stroke="#9acfb9" stroke-width="1.5"/>
+  <text x="500" y="95" text-anchor="middle" class="heading" style="fill:#126749">SENSOR WORKER THREAD · PUBLISHER</text>
+  <rect x="325" y="115" width="350" height="66" rx="9" fill="#ffffff" stroke="#56a88b" stroke-width="1.6"/>
+  <text x="500" y="142" text-anchor="middle" class="node">Data acquisition</text>
+  <text x="500" y="163" text-anchor="middle" class="detail">BrainFlow / data source polling</text>
+  <path d="M500 181 V199 H225 V221" class="connector" stroke="#16805c" marker-end="url(#green-arrow)"/>
+  <path d="M500 199 H775 V221" class="connector" stroke="#16805c" marker-end="url(#green-arrow)"/>
+  <rect x="65" y="221" width="320" height="76" rx="9" fill="#ffffff" stroke="#56a88b" stroke-width="1.6"/>
+  <text x="225" y="247" text-anchor="middle" class="node">Rolling ring buffer</text>
+  <text x="225" y="269" text-anchor="middle" class="detail">Copy and publish latest snapshot</text>
+  <rect x="615" y="221" width="320" height="76" rx="9" fill="#ffffff" stroke="#56a88b" stroke-width="1.6"/>
+  <text x="775" y="247" text-anchor="middle" class="node">Raw data recording</text>
+  <text x="775" y="269" text-anchor="middle" class="detail">Samples + movement markers</text>
+  <text x="775" y="287" text-anchor="middle" font-size="13" fill="#42566a">When enabled; save CSV on stop</text>
+  <!-- Shared latest snapshot, no queue -->
+  <rect x="30" y="385" width="940" height="235" rx="14" fill="#f0f6fd" stroke="#a4c4e8" stroke-width="1.5"/>
+  <path d="M225 297 V449" class="connector" stroke="#52657a" stroke-dasharray="6 5" marker-end="url(#gray-arrow)"/>
+  <text x="246" y="344" font-size="17" font-weight="700">Atomic reference exchange</text>
+  <text x="246" y="367" class="detail">Latest snapshot only · no update queue</text>
+  <!-- Consumer thread -->
+  <text x="605" y="418" text-anchor="middle" class="heading" style="fill:#225e9e">MAIN GUI THREAD · CONSUMER</text>
+  <rect x="65" y="449" width="260" height="79" rx="9" fill="#ffffff" stroke="#719ed0" stroke-width="1.6"/>
+  <text x="195" y="480" text-anchor="middle" class="node">Read latest snapshot</text>
+  <text x="195" y="503" text-anchor="middle" class="detail">Skip obsolete updates</text>
+  <path d="M325 488 H370" class="connector" stroke="#2563a5" marker-end="url(#blue-arrow)"/>
+  <rect x="370" y="449" width="260" height="79" rx="9" fill="#ffffff" stroke="#719ed0" stroke-width="1.6"/>
+  <text x="500" y="480" text-anchor="middle" class="node">CPU signal processing</text>
+  <text x="500" y="503" text-anchor="middle" class="detail">Filtering and FFT</text>
+  <path d="M630 488 H675" class="connector" stroke="#2563a5" marker-end="url(#blue-arrow)"/>
+  <rect x="675" y="449" width="260" height="79" rx="9" fill="#ffffff" stroke="#719ed0" stroke-width="1.6"/>
+  <text x="805" y="480" text-anchor="middle" class="node">GPU rendering</text>
+  <text x="805" y="503" text-anchor="middle" class="detail">Waveforms and spectrograms</text>
+  <path d="M805 528 V564 H195 V528" class="connector" stroke="#2563a5" stroke-dasharray="6 5" marker-end="url(#blue-arrow)"/>
+  <text x="500" y="590" text-anchor="middle" font-size="16" font-weight="700" style="fill:#225e9e">Self-paced: completed frame schedules the next cycle</text>
+  <text x="500" y="656" text-anchor="middle" font-size="19" font-weight="700">Recording does not wait for visualization to catch up.</text>
+</svg>
