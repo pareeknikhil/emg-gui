@@ -5,20 +5,12 @@ import freetype  # type: ignore[import-untyped]
 import moderngl
 import numpy as np
 
-from emg_gui.config.constants import (
-    LEGEND_LEFT_PADDING,
-    LEGEND_SWATCH_WIDTH,
-    LEGEND_TEXT_GAP,
-    TEXT_FONT_SIZE,
-    TEXT_PIXEL_TICKS,
-    TEXT_SCALE,
-)
+from emg_gui.config.constants import (TEXT_FONT_SIZE, TEXT_PIXEL_TICKS,
+                                      TEXT_SCALE)
 from emg_gui.core.logger import Logger
 from emg_gui.processing.window_functions import orthographic
-from emg_gui.visualizer.shaders.shader_loader import (
-    text_fragment_shader,
-    text_vertex_shader,
-)
+from emg_gui.visualizer.shaders.shader_loader import (text_fragment_shader,
+                                                      text_vertex_shader)
 
 
 class CharacterSlot:
@@ -149,33 +141,28 @@ class TextRenderer:
             y = (channel_index + 0.5) * channel_height + TEXT_FONT_SIZE / 2
             self.add(f"Channel {channel_index + 1}", w_offset / 2, y, align="center")
 
-        legend_x = LEGEND_LEFT_PADDING + LEGEND_SWATCH_WIDTH + LEGEND_TEXT_GAP
-        legend_top = h - h_offset
-        row_height = h_offset / 2
-        for idx, label in enumerate(("Raw", "Filtered")):
-            legend_y = legend_top + (idx + 0.5) * row_height + TEXT_FONT_SIZE / 2
-            self.add(label, legend_x, legend_y, align="left")
-
     def draw(self) -> None:
         for text, x, y, align in self.texts:
-            if align == "center":
-                w = self.text_width(text)
-                x -= w / 2
-            if align == "right":
-                w = self.text_width(text)
-                x -= w
-            for c in text:
-                character = self.characters[c]
-                if character.texture is not None:
-                    character.texture.use(0)
-                    self.set_geometry(
-                        x,
-                        y + (character.height - character.bearing_y) / TEXT_SCALE,
-                        character.width / TEXT_SCALE,
-                        character.height / TEXT_SCALE,
-                    )
-                    self._vao.render()
-                x += (character.advance >> 6) / TEXT_SCALE
+            self.draw_text(text, x, y, align)
+
+    def draw_text(self, text: str, x: float, y: float, align: str = "left") -> None:
+        if align == "center":
+            x -= self.text_width(text) / 2
+        elif align == "right":
+            x -= self.text_width(text)
+
+        for character_value in text:
+            character = self.characters[character_value]
+            if character.texture is not None:
+                character.texture.use(0)
+                self.set_geometry(
+                    x,
+                    y + (character.height - character.bearing_y) / TEXT_SCALE,
+                    character.width / TEXT_SCALE,
+                    character.height / TEXT_SCALE,
+                )
+                self._vao.render()
+            x += (character.advance >> 6) / TEXT_SCALE
 
     def release(self) -> None:
         for character in self.characters.values():

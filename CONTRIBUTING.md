@@ -90,9 +90,8 @@ raw versus filtered PSD and attenuation by frequency.
 ## Tech Debt
 
 1. Add automatic ports detection script or options
-2. Add legends for raw and filtered emg in timeseries renderer.
-3. Processing latency in the performance metrics.
-4. Add test coverage.
-5. Move signal processing from the GUI thread to a dedicated processing thread.
-6. Move the complete data-source lifecycle into the sensor thread, including initialization, streaming, recording, stopping, and release.
-7. Implement the [live ModernGL frequency-domain view](#live-frequency-domain-view).
+2. Processing latency in the performance metrics.
+3. Add test coverage.
+4. Move signal processing from the GUI thread to a dedicated processing thread.
+5. Move the complete data-source lifecycle into the sensor thread, including initialization, streaming, recording, stopping, and release.
+6. Implement the [live ModernGL frequency-domain view](#live-frequency-domain-view).

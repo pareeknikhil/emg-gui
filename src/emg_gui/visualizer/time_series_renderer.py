@@ -1,20 +1,13 @@
 import moderngl
 import numpy as np
 
-from emg_gui.config.constants import (
-    FILTERED_EMG_COLOR,
-    LEGEND_LEFT_PADDING,
-    LEGEND_SWATCH_WIDTH,
-    RAW_EMG_COLOR,
-    TIME_WINDOW_SAMPLES,
-)
+from emg_gui.config.constants import (FILTERED_EMG_COLOR, RAW_EMG_COLOR,
+                                      TIME_WINDOW_SAMPLES)
 from emg_gui.core.logger import Logger
 from emg_gui.core.types import EMGArray
 from emg_gui.processing.window_functions import orthographic
 from emg_gui.visualizer.shaders.shader_loader import (
-    time_series_fragment_shader,
-    time_series_vertex_shader,
-)
+    time_series_fragment_shader, time_series_vertex_shader)
 
 
 class TimeSeriesRenderer:
@@ -45,13 +38,6 @@ class TimeSeriesRenderer:
             self._prog, self._buffer, "in_position"
         )
 
-        self._legend_buffer = moderngl_context.buffer(
-            reserve=4 * _components_per_vertex * _bytes_per_float, dynamic=True
-        )
-        self._legend_vao = moderngl_context.vertex_array(
-            self._prog, self._legend_buffer, "in_position"
-        )
-
         self._logger.info("TIMESERIES: ModernGL GPU resources created")
 
     def size(self, w: int, h: int, w_offset: int, h_offset: int) -> None:
@@ -63,25 +49,10 @@ class TimeSeriesRenderer:
         P = orthographic(w, h)
         self._prog["P"].write(P)  # type: ignore[union-attr]
 
-        legend_top = h - h_offset
-        row_height = h_offset / 2
-        swatch_x1 = LEGEND_LEFT_PADDING
-        swatch_x2 = LEGEND_LEFT_PADDING + LEGEND_SWATCH_WIDTH
-        legend_vertices = np.array(
-            [
-                [swatch_x1, legend_top + (idx + 0.5) * row_height, swatch_x2, legend_top + (idx + 0.5) * row_height]
-                for idx in range(2)
-            ],
-            dtype="f4",
-        ).reshape(-1)
-        self._legend_buffer.write(legend_vertices)
-
     def draw(self, raw_snapshot: EMGArray, filtered_snapshot: EMGArray) -> None:
 
         if raw_snapshot.shape != filtered_snapshot.shape:
             raise ValueError("Raw and filtered snapshots must have matching shapes")
-
-        channels, _ = raw_snapshot.shape
 
         valid_raw_samples = np.any(raw_snapshot != 0.0, axis=0)
 
@@ -125,8 +96,6 @@ class TimeSeriesRenderer:
             color=FILTERED_EMG_COLOR,
         )
 
-        self._render_legend()
-
     def _render_snapshot(
         self,
         snapshot: EMGArray,
@@ -165,16 +134,8 @@ class TimeSeriesRenderer:
                 moderngl.LINE_STRIP, vertices=width, first=channel_index * width
             )
 
-    def _render_legend(self) -> None:
-        self._prog["u_color"] = RAW_EMG_COLOR
-        self._legend_vao.render(moderngl.LINES, vertices=2, first=0)
-        self._prog["u_color"] = FILTERED_EMG_COLOR
-        self._legend_vao.render(moderngl.LINES, vertices=2, first=2)
-
     def release(self) -> None:
         self._prog.release()
         self._buffer.release()
         self._vao.release()
-        self._legend_buffer.release()
-        self._legend_vao.release()
         self._logger.info("TIMESERIES: ModernGL GPU resources released")

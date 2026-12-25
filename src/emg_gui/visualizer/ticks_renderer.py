@@ -5,10 +5,8 @@ import numpy as np
 
 from emg_gui.core.logger import Logger
 from emg_gui.processing.window_functions import orthographic
-from emg_gui.visualizer.shaders.shader_loader import (
-    ticks_fragment_shader,
-    ticks_vertex_shader,
-)
+from emg_gui.visualizer.shaders.shader_loader import (line_fragment_shader,
+                                                      line_vertex_shader)
 
 
 class TicksRenderer:
@@ -25,7 +23,7 @@ class TicksRenderer:
         self._moderngl_context = moderngl_context
 
         self._prog = moderngl_context.program(
-            vertex_shader=ticks_vertex_shader, fragment_shader=ticks_fragment_shader
+            vertex_shader=line_vertex_shader, fragment_shader=line_fragment_shader
         )
         self._buffer: Optional[moderngl.Buffer] = None
         self._vao: Optional[moderngl.VertexArray] = None
