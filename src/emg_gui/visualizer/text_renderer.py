@@ -22,6 +22,7 @@ class CharacterSlot:
 
         self.width = glyph.bitmap.width
         self.height = glyph.bitmap.rows
+        self.bearing_y = glyph.bitmap_top
         self.advance = glyph.advance.x
 
         size = (self.width, self.height)
@@ -73,7 +74,7 @@ class TextRenderer:
         face = freetype.Face(font)
         face.set_pixel_sizes(size, size)
 
-        for char in dict.fromkeys("0123456789sChannel "):
+        for char in dict.fromkeys("0123456789-sChannelRawFiltered "):
             face.load_char(char)
             character = CharacterSlot(moderngl_context, face.glyph)
             self.characters[char] = character
@@ -130,7 +131,7 @@ class TextRenderer:
         y = h - (TEXT_PIXEL_TICKS - TEXT_FONT_SIZE) / 2
 
         for i in range(1, int(self._window_duration_sec) + 1):
-            label = f"{i}s"
+            label = f"{-i}s"
             half_width = self.text_width(label) / 2
             x = w - i * tick_gap
             x = max(w_offset + half_width, min(x, w - half_width))
@@ -143,24 +144,26 @@ class TextRenderer:
 
     def draw(self) -> None:
         for text, x, y, align in self.texts:
-            if align == "center":
-                w = self.text_width(text)
-                x -= w / 2
-            if align == "right":
-                w = self.text_width(text)
-                x -= w
-            for c in text:
-                character = self.characters[c]
-                if character.texture is not None:
-                    character.texture.use(0)
-                    self.set_geometry(
-                        x,
-                        y,
-                        character.width / TEXT_SCALE,
-                        character.height / TEXT_SCALE,
-                    )
-                    self._vao.render()
-                x += (character.advance >> 6) / TEXT_SCALE
+            self.draw_text(text, x, y, align)
+
+    def draw_text(self, text: str, x: float, y: float, align: str = "left") -> None:
+        if align == "center":
+            x -= self.text_width(text) / 2
+        elif align == "right":
+            x -= self.text_width(text)
+
+        for character_value in text:
+            character = self.characters[character_value]
+            if character.texture is not None:
+                character.texture.use(0)
+                self.set_geometry(
+                    x,
+                    y + (character.height - character.bearing_y) / TEXT_SCALE,
+                    character.width / TEXT_SCALE,
+                    character.height / TEXT_SCALE,
+                )
+                self._vao.render()
+            x += (character.advance >> 6) / TEXT_SCALE
 
     def release(self) -> None:
         for character in self.characters.values():

@@ -18,6 +18,7 @@ from emg_gui.core.enums import MainsFrequency
 from emg_gui.core.logger import Logger
 from emg_gui.core.types import EMGArray
 from emg_gui.processing.filter import filter_data
+from emg_gui.visualizer.legend_renderer import LegendRenderer
 from emg_gui.visualizer.spectrogram_renderer import SpectrogramRenderer
 from emg_gui.visualizer.text_renderer import TextRenderer
 from emg_gui.visualizer.ticks_renderer import TicksRenderer
@@ -85,6 +86,12 @@ class EMGOpenGLWidget(QOpenGLWidget):
             self._modern_gl_context,
         )
 
+        self._legend = LegendRenderer(
+            self._logger,
+            self._modern_gl_context,
+            self._text,
+        )
+
         self._logger.info("OpenGL: Created opengl resources")
 
     @override
@@ -106,6 +113,7 @@ class EMGOpenGLWidget(QOpenGLWidget):
         self._major_ticks.draw()
         self._minor_ticks.draw()
         self._text.draw()
+        self._legend.draw()
 
         self._reference_to_raw_snapshot, self._reference_to_filtered_snapshot = (
             None,
@@ -120,6 +128,7 @@ class EMGOpenGLWidget(QOpenGLWidget):
         self._major_ticks.size(w, h, 100, MAJOR_PIXEL_TICKS + TEXT_PIXEL_TICKS)
         self._minor_ticks.size(w, h, 100, MAJOR_PIXEL_TICKS + TEXT_PIXEL_TICKS)
         self._text.size(w, h, 100, MAJOR_PIXEL_TICKS + TEXT_PIXEL_TICKS)
+        self._legend.size(w, h, 100, MAJOR_PIXEL_TICKS + TEXT_PIXEL_TICKS)
         self._logger.info(f"WINDOW: Size - {w} , {h}")
 
     def submit_snapshot(
@@ -146,6 +155,7 @@ class EMGOpenGLWidget(QOpenGLWidget):
         self._spectrogram.release()
         self._major_ticks.release()
         self._minor_ticks.release()
+        self._legend.release()
         self._text.release()
         self._modern_gl_context.release()
         self._logger.info("OpenGL: Released openGL context")

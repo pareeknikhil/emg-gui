@@ -1,7 +1,11 @@
 import moderngl
 import numpy as np
 
-from emg_gui.config.constants import TIME_WINDOW_SAMPLES
+from emg_gui.config.constants import (
+    FILTERED_EMG_COLOR,
+    RAW_EMG_COLOR,
+    TIME_WINDOW_SAMPLES,
+)
 from emg_gui.core.logger import Logger
 from emg_gui.core.types import EMGArray
 from emg_gui.processing.window_functions import orthographic
@@ -55,8 +59,6 @@ class TimeSeriesRenderer:
         if raw_snapshot.shape != filtered_snapshot.shape:
             raise ValueError("Raw and filtered snapshots must have matching shapes")
 
-        channels, _ = raw_snapshot.shape
-
         valid_raw_samples = np.any(raw_snapshot != 0.0, axis=0)
 
         if np.any(valid_raw_samples):
@@ -88,7 +90,7 @@ class TimeSeriesRenderer:
             y_min,
             safe_range,
             flat_channel_mask,
-            color=(0.55, 0.55, 0.55, 1.0),
+            color=RAW_EMG_COLOR,
         )
 
         self._render_snapshot(
@@ -96,7 +98,7 @@ class TimeSeriesRenderer:
             y_min,
             safe_range,
             flat_channel_mask,
-            color=(0.1, 1.0, 0.6, 1.0),
+            color=FILTERED_EMG_COLOR,
         )
 
     def _render_snapshot(
