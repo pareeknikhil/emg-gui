@@ -1,13 +1,20 @@
 import moderngl
 import numpy as np
 
-from emg_gui.config.constants import (FILTERED_EMG_COLOR, LEGEND_LEFT_PADDING,
-                                      LEGEND_SWATCH_WIDTH, LEGEND_TEXT_GAP,
-                                      RAW_EMG_COLOR, TEXT_FONT_SIZE)
+from emg_gui.config.constants import (
+    FILTERED_EMG_COLOR,
+    LEGEND_LEFT_PADDING,
+    LEGEND_SWATCH_WIDTH,
+    LEGEND_TEXT_GAP,
+    RAW_EMG_COLOR,
+    TEXT_FONT_SIZE,
+)
 from emg_gui.core.logger import Logger
 from emg_gui.processing.window_functions import orthographic
-from emg_gui.visualizer.shaders.shader_loader import (line_fragment_shader,
-                                                      line_vertex_shader)
+from emg_gui.visualizer.shaders.shader_loader import (
+    line_fragment_shader,
+    line_vertex_shader,
+)
 from emg_gui.visualizer.text_renderer import TextRenderer
 
 
@@ -21,7 +28,7 @@ class LegendRenderer:
         self,
         logger: Logger,
         moderngl_context: moderngl.Context,
-        text_renderer: TextRenderer
+        text_renderer: TextRenderer,
     ) -> None:
         components_per_vertex = 2
         vertices_per_swatch = 2
@@ -38,18 +45,10 @@ class LegendRenderer:
         self._labels: list[tuple[str, float, float]] = []
 
         self._prog = moderngl_context.program(
-            vertex_shader=line_vertex_shader,
-            fragment_shader=line_fragment_shader
+            vertex_shader=line_vertex_shader, fragment_shader=line_fragment_shader
         )
-        self._buffer = moderngl_context.buffer(
-            reserve=buffer_size,
-            dynamic=True
-        )
-        self._vao = moderngl_context.vertex_array(
-            self._prog,
-            self._buffer,
-            "vertex"
-        )
+        self._buffer = moderngl_context.buffer(reserve=buffer_size, dynamic=True)
+        self._vao = moderngl_context.vertex_array(self._prog, self._buffer, "vertex")
 
         self._logger.info("LEGEND: ModernGL resources created")
 

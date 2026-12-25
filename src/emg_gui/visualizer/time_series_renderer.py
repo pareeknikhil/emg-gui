@@ -1,13 +1,18 @@
 import moderngl
 import numpy as np
 
-from emg_gui.config.constants import (FILTERED_EMG_COLOR, RAW_EMG_COLOR,
-                                      TIME_WINDOW_SAMPLES)
+from emg_gui.config.constants import (
+    FILTERED_EMG_COLOR,
+    RAW_EMG_COLOR,
+    TIME_WINDOW_SAMPLES,
+)
 from emg_gui.core.logger import Logger
 from emg_gui.core.types import EMGArray
 from emg_gui.processing.window_functions import orthographic
 from emg_gui.visualizer.shaders.shader_loader import (
-    time_series_fragment_shader, time_series_vertex_shader)
+    time_series_fragment_shader,
+    time_series_vertex_shader,
+)
 
 
 class TimeSeriesRenderer:
