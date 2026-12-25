@@ -5,7 +5,14 @@ import freetype  # type: ignore[import-untyped]
 import moderngl
 import numpy as np
 
-from emg_gui.config.constants import TEXT_FONT_SIZE, TEXT_PIXEL_TICKS, TEXT_SCALE
+from emg_gui.config.constants import (
+    LEGEND_LEFT_PADDING,
+    LEGEND_SWATCH_WIDTH,
+    LEGEND_TEXT_GAP,
+    TEXT_FONT_SIZE,
+    TEXT_PIXEL_TICKS,
+    TEXT_SCALE,
+)
 from emg_gui.core.logger import Logger
 from emg_gui.processing.window_functions import orthographic
 from emg_gui.visualizer.shaders.shader_loader import (
@@ -22,6 +29,7 @@ class CharacterSlot:
 
         self.width = glyph.bitmap.width
         self.height = glyph.bitmap.rows
+        self.bearing_y = glyph.bitmap_top
         self.advance = glyph.advance.x
 
         size = (self.width, self.height)
@@ -73,7 +81,7 @@ class TextRenderer:
         face = freetype.Face(font)
         face.set_pixel_sizes(size, size)
 
-        for char in dict.fromkeys("0123456789sChannel "):
+        for char in dict.fromkeys("0123456789-sChannelRawFiltered "):
             face.load_char(char)
             character = CharacterSlot(moderngl_context, face.glyph)
             self.characters[char] = character
@@ -130,7 +138,7 @@ class TextRenderer:
         y = h - (TEXT_PIXEL_TICKS - TEXT_FONT_SIZE) / 2
 
         for i in range(1, int(self._window_duration_sec) + 1):
-            label = f"{i}s"
+            label = f"{-i}s"
             half_width = self.text_width(label) / 2
             x = w - i * tick_gap
             x = max(w_offset + half_width, min(x, w - half_width))
@@ -140,6 +148,13 @@ class TextRenderer:
         for channel_index in range(self._number_of_emg_channels):
             y = (channel_index + 0.5) * channel_height + TEXT_FONT_SIZE / 2
             self.add(f"Channel {channel_index + 1}", w_offset / 2, y, align="center")
+
+        legend_x = LEGEND_LEFT_PADDING + LEGEND_SWATCH_WIDTH + LEGEND_TEXT_GAP
+        legend_top = h - h_offset
+        row_height = h_offset / 2
+        for idx, label in enumerate(("Raw", "Filtered")):
+            legend_y = legend_top + (idx + 0.5) * row_height + TEXT_FONT_SIZE / 2
+            self.add(label, legend_x, legend_y, align="left")
 
     def draw(self) -> None:
         for text, x, y, align in self.texts:
@@ -155,7 +170,7 @@ class TextRenderer:
                     character.texture.use(0)
                     self.set_geometry(
                         x,
-                        y,
+                        y + (character.height - character.bearing_y) / TEXT_SCALE,
                         character.width / TEXT_SCALE,
                         character.height / TEXT_SCALE,
                     )
