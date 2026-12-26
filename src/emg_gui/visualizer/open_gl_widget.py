@@ -149,6 +149,11 @@ class EMGOpenGLWidget(QOpenGLWidget):
         self._last_snapshot_received = raw_snapshot
         self.update()
 
+    def reset(self) -> None:
+        if hasattr(self, "_spectrogram"):
+            self._spectrogram.reset()
+            self.update()
+
     def release(self) -> None:
         self.makeCurrent()
         self._time_series.release()
