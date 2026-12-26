@@ -47,6 +47,9 @@ class EMGVisualizerWindow(QMainWindow):
         self._sensor_worker.stream_changed.connect(
             self._control_section.set_stream_button_text
         )
+        self._sensor_worker.stream_changed.connect(
+            lambda text: self._open_gl_widget.reset() if text == "Start" else None
+        )
 
         self._control_section.record_request.connect(self._sensor_worker.record)
         self._sensor_worker.record_changed.connect(
@@ -59,6 +62,7 @@ class EMGVisualizerWindow(QMainWindow):
         )
 
         self._control_section.reset_request.connect(self._sensor_worker.reset)
+        self._control_section.reset_request.connect(self._open_gl_widget.reset)
         self._sensor_worker.reset_changed.connect(
             self._control_section.set_reset_button_text
         )
