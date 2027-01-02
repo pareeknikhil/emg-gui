@@ -1,4 +1,4 @@
-from PyQt5.QtCore import QMetaObject, Qt, QThread, QTimer
+from PyQt5.QtCore import QMetaObject, Qt, QThread
 from PyQt5.QtWidgets import QApplication, QHBoxLayout, QMainWindow, QWidget
 
 from emg_gui.acquisition.data_source import DataSource
@@ -47,9 +47,6 @@ class EMGVisualizerWindow(QMainWindow):
         self._sensor_worker.stream_changed.connect(
             self._control_section.set_stream_button_text
         )
-        self._sensor_worker.stream_changed.connect(
-            lambda text: self._open_gl_widget.reset() if text == "Start" else None
-        )
 
         self._control_section.record_request.connect(self._sensor_worker.record)
         self._sensor_worker.record_changed.connect(
@@ -62,27 +59,25 @@ class EMGVisualizerWindow(QMainWindow):
         )
 
         self._control_section.reset_request.connect(self._sensor_worker.reset)
-        self._control_section.reset_request.connect(self._open_gl_widget.reset)
+        self._sensor_worker.reset_completed.connect(self._open_gl_widget.reset)
         self._sensor_worker.reset_changed.connect(
             self._control_section.set_reset_button_text
         )
 
-        self._open_gl_widget.frame_rendered.connect(self._schedule_next_render)
+        # Self-paced chain: the next frame starts once the last one is on screen,
+        # and new sensor data restarts it when it is idle.
+        self._open_gl_widget.frameSwapped.connect(
+            self._render_loop, Qt.ConnectionType.QueuedConnection  # type: ignore[call-arg]
+        )
+        self._sensor_worker.snapshot_published.connect(self._render_loop)
 
         self._sensor_thread.start()
 
-        QTimer.singleShot(0, self._render_loop)
-
     def _render_loop(self) -> None:
-        buffer_snapshot, is_streaming = (
-            self._sensor_worker.publish_buffer_snapshot()
-        )  # buffer snapshot is read-only for GUI/Main thread
+        # buffer snapshot is read-only for GUI/Main thread
         self._open_gl_widget.submit_snapshot(
-            raw_snapshot=buffer_snapshot, freeze_duplicate_snapshots=is_streaming
+            self._sensor_worker.publish_buffer_snapshot()
         )
-
-    def _schedule_next_render(self) -> None:
-        QTimer.singleShot(0, self._render_loop)
 
     def closeEvent(self, a0) -> None:
         QMetaObject.invokeMethod(

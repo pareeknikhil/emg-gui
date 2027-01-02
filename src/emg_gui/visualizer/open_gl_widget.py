@@ -1,7 +1,7 @@
 from typing import Optional
 
 import moderngl
-from PyQt5.QtCore import pyqtSignal
+import numpy as np
 from PyQt5.QtGui import QSurfaceFormat
 from PyQt5.QtWidgets import QOpenGLWidget
 from typing_extensions import override
@@ -18,6 +18,7 @@ from emg_gui.core.enums import MainsFrequency
 from emg_gui.core.logger import Logger
 from emg_gui.core.types import EMGArray
 from emg_gui.processing.filter import filter_data
+from emg_gui.processing.spectrogram_history import SpectrogramHistory
 from emg_gui.visualizer.legend_renderer import LegendRenderer
 from emg_gui.visualizer.spectrogram_renderer import SpectrogramRenderer
 from emg_gui.visualizer.text_renderer import TextRenderer
@@ -26,8 +27,6 @@ from emg_gui.visualizer.time_series_renderer import TimeSeriesRenderer
 
 
 class EMGOpenGLWidget(QOpenGLWidget):
-
-    frame_rendered = pyqtSignal()
 
     def __init__(
         self,
@@ -52,9 +51,15 @@ class EMGOpenGLWidget(QOpenGLWidget):
 
         self._window_duration_sec = TIME_WINDOW_SAMPLES / sampling_rate
 
-        self._reference_to_raw_snapshot: Optional[EMGArray] = None
-        self._reference_to_filtered_snapshot: Optional[EMGArray] = None
+        self._spectrogram_history = SpectrogramHistory(number_of_emg_channels)
+
+        self._blank_snapshot: EMGArray = np.zeros(
+            (number_of_emg_channels, TIME_WINDOW_SAMPLES), dtype=np.float64
+        )
+        self._raw_snapshot = self._blank_snapshot
+        self._filtered_snapshot = self._blank_snapshot
         self._last_snapshot_received: Optional[EMGArray] = None
+        self._awaiting_paint = False
 
     @override
     def initializeGL(self) -> None:
@@ -96,30 +101,13 @@ class EMGOpenGLWidget(QOpenGLWidget):
 
     @override
     def paintGL(self) -> None:
-        if (
-            self._reference_to_raw_snapshot is None
-            or self._reference_to_filtered_snapshot is None
-        ):
-            return
-
-        self._spectrogram.add(
-            self._reference_to_filtered_snapshot[:, -SPECTROGRAM_WINDOW:]
-        )
-
-        self._time_series.draw(
-            self._reference_to_raw_snapshot, self._reference_to_filtered_snapshot
-        )
-        self._spectrogram.draw()
+        self._awaiting_paint = False
+        self._time_series.draw(self._raw_snapshot, self._filtered_snapshot)
+        self._spectrogram.draw(self._spectrogram_history.frames)
         self._major_ticks.draw()
         self._minor_ticks.draw()
         self._text.draw()
         self._legend.draw()
-
-        self._reference_to_raw_snapshot, self._reference_to_filtered_snapshot = (
-            None,
-            None,
-        )
-        self.frame_rendered.emit()
 
     @override
     def resizeGL(self, w, h) -> None:
@@ -131,11 +119,9 @@ class EMGOpenGLWidget(QOpenGLWidget):
         self._legend.size(w, h, 100, MAJOR_PIXEL_TICKS + TEXT_PIXEL_TICKS)
         self._logger.info(f"WINDOW: Size - {w} , {h}")
 
-    def submit_snapshot(
-        self, raw_snapshot: EMGArray, freeze_duplicate_snapshots: bool
-    ) -> None:
-        if self._last_snapshot_received is raw_snapshot and freeze_duplicate_snapshots:
-            self.frame_rendered.emit()
+    def submit_snapshot(self, raw_snapshot: EMGArray) -> None:
+        # One frame at a time: skip until the last one is painted and data is new.
+        if self._awaiting_paint or raw_snapshot is self._last_snapshot_received:
             return
         filter_snapshot = raw_snapshot.copy()
         for count in range(self._number_of_emg_channels):
@@ -144,15 +130,19 @@ class EMGOpenGLWidget(QOpenGLWidget):
                 sampling_rate=self._sampling_rate,
                 noise_type=self._noise_type,
             )
-        self._reference_to_raw_snapshot = raw_snapshot[:, EDGE_ARTIFACT_BUFFER:]
-        self._reference_to_filtered_snapshot = filter_snapshot[:, EDGE_ARTIFACT_BUFFER:]
+        filter_snapshot = filter_snapshot[:, EDGE_ARTIFACT_BUFFER:]
+        self._spectrogram_history.add(filter_snapshot[:, -SPECTROGRAM_WINDOW:])
+        self._raw_snapshot = raw_snapshot[:, EDGE_ARTIFACT_BUFFER:]
+        self._filtered_snapshot = filter_snapshot
         self._last_snapshot_received = raw_snapshot
+        self._awaiting_paint = True
         self.update()
 
     def reset(self) -> None:
-        if hasattr(self, "_spectrogram"):
-            self._spectrogram.reset()
-            self.update()
+        self._spectrogram_history.reset()
+        self._raw_snapshot = self._blank_snapshot
+        self._filtered_snapshot = self._blank_snapshot
+        self.update()
 
     def release(self) -> None:
         self.makeCurrent()

@@ -16,6 +16,8 @@ class SensorWorker(QObject):
     record_changed = pyqtSignal(str, float)
     marker_changed = pyqtSignal(str)
     reset_changed = pyqtSignal(str)
+    reset_completed = pyqtSignal()
+    snapshot_published = pyqtSignal()
 
     def __init__(self, logger: Logger, board: DataSource) -> None:
         super().__init__()
@@ -54,18 +56,18 @@ class SensorWorker(QObject):
         self._latest_snapshot = (
             buffer_copy  # atomic assignment swaps without locks: thread safe
         )
+        self.snapshot_published.emit()
 
     @pyqtSlot()
-    def publish_buffer_snapshot(self) -> tuple[EMGArray, bool]:
+    def publish_buffer_snapshot(self) -> EMGArray:
         """Called/Runs directly by the GUI thread without any locks."""
-        return (self._latest_snapshot, self._board.is_streaming)
+        return self._latest_snapshot
 
     @pyqtSlot()
     def stream(self) -> None:
         if self._board.is_streaming:
             self._sensor_timer.stop()
-            self._ring_buffer.extend(self._zero_window)
-            self._latest_snapshot = self._zero_window.T.copy(order="C")
+            self.reset()
             self._board.stop_stream()
             self.stream_changed.emit("Start")
             return
@@ -110,3 +112,5 @@ class SensorWorker(QObject):
     @pyqtSlot()
     def reset(self) -> None:
         self._ring_buffer.extend(self._zero_window)
+        self._latest_snapshot = self._zero_window.T.copy(order="C")
+        self.reset_completed.emit()
