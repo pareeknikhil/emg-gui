@@ -1,11 +1,9 @@
-import librosa
-import matplotlib.cm as cm
 import moderngl
 import numpy as np
 
 from emg_gui.config.constants import SPECTROGRAM_WINDOW, TIME_WINDOW_SAMPLES
 from emg_gui.core.logger import Logger
-from emg_gui.processing.window_functions import get_hann_window, orthographic
+from emg_gui.processing.window_functions import orthographic
 from emg_gui.visualizer.shaders.shader_loader import (
     spec_fragment_shader,
     spec_vertex_shader,
@@ -13,10 +11,6 @@ from emg_gui.visualizer.shaders.shader_loader import (
 
 
 class SpectrogramRenderer:
-
-    _COLOR_MAP = cm.get_cmap(name="inferno")
-    _HANN_WINDOW = get_hann_window(window_size=SPECTROGRAM_WINDOW, skew=True)
-    _HANN_WINDOW.setflags(write=False)
 
     def __init__(
         self,
@@ -27,16 +21,6 @@ class SpectrogramRenderer:
         self._logger = logger
 
         self._number_of_emg_channels = number_of_emg_channels
-
-        self._frames = np.zeros(
-            (
-                self._number_of_emg_channels,
-                SPECTROGRAM_WINDOW // 2 + 1,
-                TIME_WINDOW_SAMPLES,
-                3,
-            ),
-            dtype="u1",
-        )
 
         self._prog = moderngl_context.program(
             vertex_shader=spec_vertex_shader, fragment_shader=spec_fragment_shader
@@ -67,29 +51,11 @@ class SpectrogramRenderer:
                 self._number_of_emg_channels,
             ),
             components=3,
-            data=self._frames,
         )
         self._textures.repeat_x = False
         self._textures.repeat_y = True
 
         self._logger.info("SPEC: ModernGL GPU resources created")
-
-    def reset(self) -> None:
-        self._frames = np.zeros(
-            (
-                self._number_of_emg_channels,
-                SPECTROGRAM_WINDOW // 2 + 1,
-                TIME_WINDOW_SAMPLES,
-                3,
-            ),
-            dtype="u1",
-        )
-
-    def add(self, window: np.ndarray) -> None:
-        slices = SpectrogramRenderer._stft_slice(window)
-        new_slice = SpectrogramRenderer._stft_color(slices)
-        self._frames[:, :, :-1, :] = self._frames[:, :, 1:, :]
-        self._frames[:, :, -1, :] = new_slice
 
     def size(self, w: int, h: int, w_offset: int, h_offset: int) -> None:
         P = orthographic(w, h)
@@ -148,8 +114,8 @@ class SpectrogramRenderer:
 
         return np.array(vertices, dtype="f4")
 
-    def draw(self) -> None:
-        self._textures.write(self._frames)
+    def draw(self, frames: np.ndarray) -> None:
+        self._textures.write(frames)
         self._textures.use(0)
         for i in range(self._number_of_emg_channels):
             self._vao.render(mode=moderngl.TRIANGLES, vertices=6, first=i * 6)
@@ -160,16 +126,3 @@ class SpectrogramRenderer:
         self._textures.release()
         self._vao.release()
         self._logger.info("SPEC: ModernGL GPU resources released")
-
-    @staticmethod
-    def _stft_slice(window) -> np.ndarray:
-        return np.fft.rfft(window * SpectrogramRenderer._HANN_WINDOW, axis=1)
-
-    @staticmethod
-    def _stft_color(slices, min_db=-5, max_db=10):
-        slices = librosa.amplitude_to_db(np.abs(slices))
-        slices = slices.clip(min_db, max_db)
-        slices = (slices - min_db) / (max_db - min_db)
-        slices = SpectrogramRenderer._COLOR_MAP(slices)
-        slices = (slices * 255).astype("u1")
-        return slices[:, :, :3]
